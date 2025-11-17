@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiffAnalyzer Pro 🔍</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+</head>
+
+<body>
+
+  <nav class="navbar">
+    <div class="logo">🧠 <span>DiffAnalyzer</span> Pro</div>
+  </nav>
+
+  <section class="hero">
+    <h1>AAA TECHNO PARK</h1>
+    <p>Build By Chotto Ebix ⚡</p>
+  </section>
+
+  <div class="editor dual-box">
+    <div class="editor-box">
+      <h3>Original Text</h3>
+      <textarea id="text1" placeholder="Paste or type your original text..."></textarea>
+      <p class="line-count" id="lineCount1">Words: 0</p>
+    </div>
+
+    <div class="editor-box">
+      <h3>Modified Text</h3>
+      <textarea id="text2" placeholder="Paste or type your modified text..."></textarea>
+      <p class="line-count" id="lineCount2">Words: 0</p>
+    </div>
+  </div>
+
+  <div class="btns">
+    <button id="compareBtn">🔍 Compare</button>
+    <button id="downloadBtn" class="secondary">📥 Download PDF</button>
+    <button id="clearBtn" class="secondary">🧹 Clear</button>
+  </div>
+
+  <div id="status" class="status"></div>
+
+  <div id="resultContainer" class="result hidden">
+    <div class="result-header">
+      <h2>🧾 Comparison Result</h2>
+      <p class="sub">Word-by-word spelling and text differences</p>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-column">
+        <h4>Original</h4>
+        <div id="resultOriginal" class="diff-box"></div>
+      </div>
+      <div class="result-column">
+        <h4>Modified</h4>
+        <div id="resultModified" class="diff-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>⚡ Built with Chotto Ebix | © 2025 XML Team</p>
+  </footer>
+
+  <script>
+    const text1 = document.getElementById("text1");
+    const text2 = document.getElementById("text2");
+    const resultOriginal = document.getElementById("resultOriginal");
+    const resultModified = document.getElementById("resultModified");
+    const status = document.getElementById("status");
+    const resultContainer = document.getElementById("resultContainer");
+
+    // --- Word Count ---
+    function updateWordCount() {
+      document.getElementById("lineCount1").textContent = `Words: ${text1.value.trim().split(/\s+/).filter(Boolean).length}`;
+      document.getElementById("lineCount2").textContent = `Words: ${text2.value.trim().split(/\s+/).filter(Boolean).length}`;
+    }
+    text1.addEventListener("input", updateWordCount);
+    text2.addEventListener("input", updateWordCount);
+
+    // --- Compare Logic ---
+    document.getElementById("compareBtn").addEventListener("click", async () => {
+      status.textContent = "⏳ Checking differences...";
+      resultContainer.classList.remove("hidden");
+
+      const formData = new FormData();
+      formData.append("text1", text1.value);
+      formData.append("text2", text2.value);
+
+      const res = await fetch("/compare", { method: "POST", body: formData });
+      const data = await res.json();
+
+      if (data.status === "success") {
+        resultOriginal.innerHTML = data.original_html;
+        resultModified.innerHTML = data.modified_html;
+        status.textContent = "✅ Comparison completed successfully!";
+      } else if (data.status === "same") {
+        resultOriginal.innerHTML = resultModified.innerHTML = "<p style='color:lime;'>Both texts are identical ✅</p>";
+        status.textContent = "✅ No differences found!";
+      } else {
+        status.textContent = "⚠️ " + data.message;
+      }
+    });
+
+    // --- Clear ---
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      [text1, text2].forEach(t => (t.value = ""));
+      [resultOriginal, resultModified].forEach(r => (r.innerHTML = ""));
+      status.textContent = "";
+      document.getElementById("lineCount1").textContent = "Words: 0";
+      document.getElementById("lineCount2").textContent = "Words: 0";
+      resultContainer.classList.add("hidden");
+    });
+
+    // --- Download ---
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const opt = {
+        margin: 0.3,
+        filename: "AAAChottos_Result.pdf",
+        image: { type: "jpeg", quality: 1 },
+        html2canvas: { scale: 3, useCORS: true },
+        jsPDF: { unit: "in", format: "a4", orientation: "portrait" },
+      };
+      html2pdf().from(resultContainer).set(opt).save();
+    });
+  </script>
+</body>
+
+</html>
